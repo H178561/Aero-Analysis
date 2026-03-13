@@ -1,112 +1,213 @@
-# Live Aero Analyzer 🚴‍♂️💨
+# Live Aero Analyzer 🚴💨
 
-Real-time aerodynamic position analysis for cycling using webcam and AI pose detection.
+Desktop-first Python tool for live aero position analysis and bike-fit feedback from webcam or video.
+
+It uses MediaPipe pose detection to estimate rider posture, highlight drag-heavy areas, and surface practical fit hints such as back angle, reach tendency, stack tendency, and saddle-height indicators.
+
+## What the project includes
+
+- `aero_analyzer.py` — main desktop app with native OpenCV UI
+- `aero_analyzer_ui.py` — optional web-based Gradio UI for uploaded videos
+- `requirements.txt` — Python dependencies
 
 ## Features
 
-- **Live Pose Detection**: Tracks your body position in real-time using MediaPipe
-- **Aero Scoring**: Rates your position from 0-100 based on aerodynamic efficiency
-- **CdA Estimation**: Provides relative CdA estimates for position comparison
-- **Visual Feedback**: Highlights problem areas in RED on your body
-- **Smart Suggestions**: Real-time tips to improve your position
-- **Key Metrics**: Back angle, arm angle, head position analysis
+- Live webcam analysis
+- Video file analysis (`.mp4`, `.mov`, etc.)
+- Aero score and relative CdA estimate
+- Bike-type-specific fit logic:
+	- normal road bike
+	- road bike with tribars
+	- TT / triathlon bike
+- Visual drag markers in red
+- Suggestions overlay for posture changes
+- Interactive desktop controls:
+	- pause / resume
+	- previous / next frame while paused
+	- seek via frame slider for videos
+	- zoom metrics panel
+	- show / hide help and metrics panel
+- Optional web UI for upload-and-process workflow
 
-## Installation
+## Requirements
 
-1. Install dependencies:
+- Python 3.12 recommended
+- macOS / Linux / Windows
+- Webcam access for live mode
+- Good side-view camera angle for best results
+
+## Recommended setup
+
+### 1. Create a virtual environment
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+### 2. Install dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-2. Run the analyzer:
+## Run the desktop version
+
+### Live webcam mode
+
 ```bash
 python aero_analyzer.py
 ```
 
-## How to Use
+### Analyze a video
 
-1. **Setup**: Position your bike trainer or bike in front of your webcam
-2. **Angle**: Best results with side profile view (camera at 90° to your bike)
-3. **Lighting**: Ensure good lighting for accurate pose detection
-4. **Get on bike**: Mount your bike and get into your aero position
-5. **Analyze**: Watch real-time feedback and make adjustments
-6. **Quit**: Press 'q' to exit
+```bash
+python aero_analyzer.py -v path/to/video.mov
+```
 
-## What It Analyzes
+### Analyze a video and save the annotated output
 
-- **Back Angle**: Optimal ~10° from horizontal (flat back)
-- **Arm Position**: Narrow arms, ~90° at elbows
-- **Head Position**: Low and tucked, not raised
-- **Frontal Area**: Overall body compactness
-- **Shoulder Width**: Narrowness of upper body
+```bash
+python aero_analyzer.py -v path/to/video.mov -o output.mp4
+```
 
-## Visual Indicators
+### Example with bike type and slower playback
 
-- **Green skeleton**: Your detected pose
-- **Red highlights**: Problem areas causing drag
-- **Yellow text**: Suggestions for improvement
-- **Metrics panel**: Real-time scores and angles
+```bash
+python aero_analyzer.py -v path/to/video.mov -b road_aero -f 15
+```
 
-## Understanding CdA
+### Example with faster processing
 
-The CdA (Coefficient of Drag × Area) values are **relative estimates** for comparing positions:
-- Lower CdA = More aerodynamic
-- Typical range: 0.20-0.50 m²
-- Use for comparison, not absolute measurements
-- Real CdA requires wind tunnel or power testing
+```bash
+python aero_analyzer.py \
+	-v path/to/video.mov \
+	-b road_aero \
+	-f 20 \
+	--analyze-every 2 \
+	--process-scale 0.7 \
+	--model-complexity 0 \
+	--start-percent 50
+```
 
-## Tips for Best Results
+## Desktop CLI options
 
-1. Side view works best for back angle analysis
-2. Wear form-fitting clothing for better detection
-3. Ensure full body is visible in frame
-4. Compare different positions over time
-5. Focus on one change at a time
+### Core options
 
-## Optimal Aero Position
+- `-v`, `--video` — input video path instead of webcam
+- `-o`, `--output` — save annotated output video
+- `-b`, `--bike-type` — one of `road`, `road_aero`, `tt_tri`
+- `-f`, `--fps` — playback speed in frames per second for video mode
 
-- Flat back (~10° from horizontal)
-- Narrow arms with elbows bent ~90°
-- Head low and looking down
-- Shoulders narrow and relaxed
-- Hips rotated forward
+### Video navigation options
 
-## Controls
+- `--start-percent` — start at a percentage of the video, e.g. `50`
+- `--start-frame` — start at a specific frame number
 
-- **q**: Quit the application
+### Performance options
 
-## Requirements
+- `--analyze-every` — only run pose analysis every Nth frame
+- `--process-scale` — downscale analysis input, e.g. `0.7`
+- `--model-complexity` — `0`, `1`, or `2` (`0` is fastest)
 
-- Python 3.8+
-- Webcam
-- Good lighting
-- ~1-2m distance from camera
+## Desktop controls
+
+When the native app window is open:
+
+- `SPACE` — pause / resume
+- `Left Arrow` — previous frame when paused
+- `Right Arrow` — next frame when paused
+- `Trackbar` — jump to any frame in video mode
+- `+` / `-` — increase / decrease metrics panel size
+- `H` — show / hide metrics panel
+- `?` — show / hide help overlay
+- `Q` or `ESC` — quit
+
+## Run the web version
+
+The repo also contains an optional Gradio interface for uploaded videos.
+
+### Start the web UI
+
+```bash
+python aero_analyzer_ui.py
+```
+
+Then open:
+
+```text
+http://localhost:7860
+```
+
+### Web UI notes
+
+- Best for upload-and-process workflows
+- Good when you want a simple browser interface
+- Desktop version remains the better option for live frame stepping and video scrubbing
+
+## Camera permission on macOS
+
+If webcam mode fails with a camera authorization error:
+
+1. Open **System Settings**
+2. Go to **Privacy & Security** → **Camera**
+3. Enable camera access for your terminal app or VS Code
+4. Restart the terminal / app and run again
+
+## Bike-fit metrics shown
+
+- Aero score
+- Relative CdA estimate
+- Back angle
+- Knee angle
+- Hip angle
+- Elbow angle
+- Reach tendency
+- Stack tendency
+- Fit warnings such as:
+	- saddle too high / low
+	- reach too long / short
+	- bars too high / low
+	- too upright / too aggressive
+
+## Performance tips
+
+If analysis feels slow:
+
+- use `--model-complexity 0`
+- use `--process-scale 0.6` or `0.7`
+- use `--analyze-every 2` or `3`
+- use shorter clips for comparison runs
+
+Recommended fast preset:
+
+```bash
+python aero_analyzer.py -v path/to/video.mov --model-complexity 0 --process-scale 0.7 --analyze-every 2
+```
 
 ## Troubleshooting
 
-**No pose detected**: 
-- Move closer/further from camera
-- Improve lighting
-- Ensure full body visible
+### No pose detected
 
-**Jittery readings**:
-- Stabilize your position
-- Improve lighting conditions
-- Check camera quality
+- make sure the rider is fully visible
+- use a clean side profile
+- improve lighting
+- avoid loose clothing if possible
 
-**Low score despite good position**:
-- Adjust camera angle to pure side view
-- Ensure shoulders are aligned with camera
-- Refine small adjustments over time
+### Video opens but feels slow
 
-## Limitations
+- reduce `--model-complexity`
+- reduce `--process-scale`
+- increase `--analyze-every`
 
-- Single camera = 2D analysis only
-- CdA values are estimates, not exact
-- Best for relative comparison
-- Requires good lighting
-- Side view recommended
+### Frame stepping behaves oddly
 
----
+- pause the video first with `SPACE`
+- use the frame trackbar to jump to the desired region
+- then use arrow keys for fine-grained stepping
 
-**Note**: This tool provides relative aerodynamic analysis for position improvement. For precise CdA measurements, use wind tunnel testing or power-based field testing methods.
+## Notes and limitations
+
+- This is a 2D camera-based estimate, not a full 3D fit system
+- CdA is relative and should be used for comparisons, not absolute validation
+- Best results come from consistent camera placement and repeatable posture
