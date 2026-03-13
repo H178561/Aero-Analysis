@@ -85,6 +85,14 @@ python aero_analyzer.py --camera-url http://<camera-stream-url>
 python aero_analyzer.py -v path/to/video.mov
 ```
 
+### Analyze directly from a YouTube link
+
+```bash
+python aero_analyzer.py --youtube-url "https://www.youtube.com/watch?v=VIDEO_ID" -b road_aero -f 15
+```
+
+The tool downloads the video temporarily, analyzes it, and then removes the temporary file.
+
 ### Analyze a video and save the annotated output
 
 ```bash
@@ -110,11 +118,26 @@ python aero_analyzer.py \
 	--start-percent 50
 ```
 
+### Bikefit mode example
+
+```bash
+python aero_analyzer.py \
+	--camera-index 1 \
+	--mode bikefit \
+	--bike-type road_aero \
+	--position-goal aero \
+	--model-complexity 0 \
+	--process-scale 0.7
+```
+
 ## Desktop CLI options
 
 ### Core options
 
+- `--mode` — `aero` or `bikefit`
+- `--position-goal` — `aero`, `neutral`, or `endurance`
 - `-v`, `--video` — input video path instead of webcam
+- `--youtube-url` — YouTube link to download and analyze
 - `-o`, `--output` — save annotated output video
 - `-b`, `--bike-type` — one of `road`, `road_aero`, `tt_tri`
 - `-f`, `--fps` — playback speed in frames per second for video mode
@@ -226,13 +249,39 @@ python aero_analyzer.py --camera-index 1 -b road_aero
 - Knee angle
 - Hip angle
 - Elbow angle
+- Ankle / foot angle
 - Reach tendency
 - Stack tendency
+- Knee-over-foot tendency
+- Overall stretch / extension tendency
+- Fit score in `bikefit` mode
 - Fit warnings such as:
 	- saddle too high / low
+	- saddle too far forward / back
 	- reach too long / short
 	- bars too high / low
 	- too upright / too aggressive
+
+## Bikefit mode
+
+`bikefit` mode focuses less on pure aero score and more on positional fit.
+
+It compares your pose against:
+
+- selected bike type
+- selected riding goal:
+	- `aero`
+	- `neutral`
+	- `endurance`
+
+This mode places more emphasis on:
+
+- how stretched you are
+- knee angle and likely saddle height tendency
+- ankle / foot angle
+- back angle relative to the chosen fit goal
+- reach and stack tendency
+- knee-over-foot tendency as a rough saddle fore/aft proxy
 
 ## Performance tips
 
