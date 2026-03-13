@@ -8,6 +8,7 @@ import mediapipe as mp
 import numpy as np
 import math
 import argparse
+import sys
 from dataclasses import dataclass
 from typing import List, Tuple, Optional
 
@@ -74,6 +75,28 @@ class BikeType:
                 'reach_ratio': (0.52, 0.62),
                 'stack_ratio': (0.08, 0.18)
             }
+
+
+def open_camera_capture(camera_index: int):
+    """Open a camera capture, preferring AVFoundation on macOS."""
+    if sys.platform == "darwin":
+        cap = cv2.VideoCapture(camera_index, cv2.CAP_AVFOUNDATION)
+        if cap.isOpened():
+            return cap
+    return cv2.VideoCapture(camera_index)
+
+
+def list_available_cameras(max_devices: int = 10) -> List[int]:
+    """Probe common camera indices and return the working ones."""
+    available = []
+    for index in range(max_devices):
+        cap = open_camera_capture(index)
+        if cap.isOpened():
+            ret, _ = cap.read()
+            if ret:
+                available.append(index)
+        cap.release()
+    return available
 
 
 class PoseAnalyzer:
@@ -585,6 +608,14 @@ def main():
     parser = argparse.ArgumentParser(description='Live Aero Analyzer - Analyze cycling position')
     parser.add_argument('-v', '--video', type=str, help='Path to video file (if not provided, uses webcam)')
     parser.add_argument('-o', '--output', type=str, help='Path to save output video (optional)')
+    parser.add_argument('--camera-index', type=int, default=0,
+                        help='Camera index for live mode (use --list-cameras to find your iPhone / external camera)')
+    parser.add_argument('--camera-url', type=str, default=None,
+                        help='Optional IP camera / virtual camera URL for live mode')
+    parser.add_argument('--list-cameras', action='store_true',
+                        help='List available camera indices and exit')
+    parser.add_argument('--camera-scan-max', type=int, default=10,
+                        help='How many camera indices to probe when using --list-cameras')
     parser.add_argument('-b', '--bike-type', type=str, default='road',
                         choices=['road', 'road_aero', 'tt_tri'],
                         help='Bike type: road (normal), road_aero (with tribars), tt_tri (TT/Triathlon)')
@@ -605,6 +636,20 @@ def main():
     args.analyze_every = max(1, args.analyze_every)
     args.process_scale = max(0.3, min(1.0, args.process_scale))
 
+    if args.list_cameras:
+        print("=" * 60)
+        print("AVAILABLE CAMERAS")
+        print("=" * 60)
+        available_cameras = list_available_cameras(args.camera_scan_max)
+        if available_cameras:
+            for camera_index in available_cameras:
+                print(f"Camera index {camera_index}")
+            print("\nTip: On macOS, iPhone Continuity Camera often appears as index 1 or 2.")
+            print("Example: python aero_analyzer.py --camera-index 1")
+        else:
+            print("No cameras detected.")
+        return
+
     print("=" * 60)
     print("LIVE AERO ANALYZER")
     print("=" * 60)
@@ -613,10 +658,18 @@ def main():
         print(f"Analyzing video: {args.video}")
         cap = cv2.VideoCapture(args.video)
         is_webcam = False
+        camera_label = "Video File"
     else:
         print("Position yourself on your bike in front of the webcam")
         print("Best view: Side profile (90° angle to camera)")
-        cap = cv2.VideoCapture(0)
+        if args.camera_url:
+            print(f"Using camera URL: {args.camera_url}")
+            cap = cv2.VideoCapture(args.camera_url)
+            camera_label = "Network Camera"
+        else:
+            print(f"Using camera index: {args.camera_index}")
+            cap = open_camera_capture(args.camera_index)
+            camera_label = f"Camera {args.camera_index}"
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
         is_webcam = True
@@ -775,7 +828,7 @@ def main():
             cv2.setTrackbarPos("Frame", window_name, current_frame_idx)
             ui_state["ignore_trackbar"] = False
 
-        source_label = "WEBCAM" if is_webcam else f"VIDEO {current_frame_idx + 1}/{max(1, total_frames)}"
+        source_label = camera_label if is_webcam else f"VIDEO {current_frame_idx + 1}/{max(1, total_frames)}"
         visualizer.draw_title_bar(frame, source_label, args.bike_type)
         visualizer.draw_status_bar(frame, paused, metrics_scale, show_panel)
 

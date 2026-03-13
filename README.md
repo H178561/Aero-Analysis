@@ -59,6 +59,26 @@ pip install -r requirements.txt
 python aero_analyzer.py
 ```
 
+### Live mode with a specific camera
+
+If you have more than one camera attached, list them first:
+
+```bash
+python aero_analyzer.py --list-cameras
+```
+
+Then start the analyzer with the desired camera index:
+
+```bash
+python aero_analyzer.py --camera-index 1
+```
+
+You can also use a network / virtual camera source:
+
+```bash
+python aero_analyzer.py --camera-url http://<camera-stream-url>
+```
+
 ### Analyze a video
 
 ```bash
@@ -153,6 +173,50 @@ If webcam mode fails with a camera authorization error:
 2. Go to **Privacy & Security** → **Camera**
 3. Enable camera access for your terminal app or VS Code
 4. Restart the terminal / app and run again
+
+## Use your iPhone as the live camera on macOS
+
+Yes — this works well.
+
+### Option 1: Apple Continuity Camera
+
+If you use a recent Mac + iPhone with the same Apple ID, your iPhone can appear as a webcam source in macOS.
+
+1. Mount the iPhone side-on to your bike
+2. Make sure Wi-Fi and Bluetooth are enabled
+3. Unlock the iPhone and keep it near the Mac
+4. Run:
+
+```bash
+python aero_analyzer.py --list-cameras
+```
+
+5. Look for the extra camera index that appears when the iPhone is active
+6. Start the live analyzer with that index:
+
+```bash
+python aero_analyzer.py --camera-index 1
+```
+
+If index `1` does not work, try `2` or `3`.
+
+### Option 2: Camo / DroidCam / other camera apps
+
+If you use an app that exposes the iPhone as a webcam or IP stream, you can either:
+
+- use `--camera-index N` if it appears as a normal webcam
+- use `--camera-url ...` if it exposes a network stream
+
+### Best setup for live aero feedback
+
+- place the iPhone perfectly side-on to the rider
+- place the Mac in front of you so you can see the live analysis window while riding
+- use `--camera-index` for the iPhone and view the results on the Mac display
+- start with:
+
+```bash
+python aero_analyzer.py --camera-index 1 -b road_aero
+```
 
 ## Bike-fit metrics shown
 
